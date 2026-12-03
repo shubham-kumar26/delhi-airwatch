@@ -245,6 +245,11 @@ def send_welcome(sid, email, city, limit, unsub_token):
 
 
 # ---- confirm link: ?confirm=<token> ----
+# ---- signup source tracking: ?src=<tag> (e.g. ?src=whatsapp) ----
+_src = st.query_params.get("src")
+if _src:
+    st.session_state["src"] = "".join(c for c in str(_src).lower() if c.isalnum() or c in "-_")[:30]
+
 confirm_token = st.query_params.get("confirm")
 if confirm_token:
     try:
@@ -417,7 +422,7 @@ if submitted:
             if row:
                 sid, ctoken = row[0]
                 write([("insert into events (subscriber_id, event_type, detail) values (%s, 'signup', %s)",
-                        (sid, f"{sub_city} above {limit}"))])
+                        (sid, f"{sub_city} above {limit} | src={st.session_state.get('src', 'direct')}"))])
             else:
                 existing = write([("select subscriber_id, active, confirmed, city, aqi_limit, digest "
                                    "from subscribers where email = %s", (email_clean,))])
