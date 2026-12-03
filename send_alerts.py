@@ -109,6 +109,16 @@ def footer(token):
     )
 
 
+def feedback_block(token):
+    if not DASHBOARD:
+        return ""
+    return (
+        "Was this alert useful?\n"
+        f"  Yes: {DASHBOARD}/?feedback={token}&v=yes\n"
+        f"  No:  {DASHBOARD}/?feedback={token}&v=no\n\n"
+    )
+
+
 def alert_text(city, aqi, limit, newest, token, worse_than):
     extra = (f"The air has moved into a worse category since your last alert ({worse_than}).\n\n"
              if worse_than else "")
@@ -119,7 +129,8 @@ def alert_text(city, aqi, limit, newest, token, worse_than):
         f"  Your limit:  {limit}\n"
         f"  Newest reading: {newest:%d %b %Y, %I:%M %p} IST\n\n"
         f"{extra}"
-        f"What you can do at this level:\n{advice(aqi)}\n\n" + footer(token)
+        f"What you can do at this level:\n{advice(aqi)}\n\n"
+        + feedback_block(token) + footer(token)
     )
 
 
