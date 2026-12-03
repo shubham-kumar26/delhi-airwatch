@@ -61,3 +61,36 @@ try:
         st.code(sql1, language="sql")
 except Exception as e:
     st.error(f"Could not load this finding: {e}")
+
+# ---------------- Finding 2 ----------------
+st.header("2. The Diwali effect")
+try:
+    sql2, df2 = run_sql_file("02_diwali_effect.sql")
+    for c in ("avg_pm25", "peak_pm25"):
+        df2[c] = pd.to_numeric(df2[c])
+    df2["period"] = df2["period"].str[3:]
+    fig2 = px.bar(df2, x="city", y="avg_pm25", color="period", barmode="group",
+                  category_orders={"period": ["Before", "Diwali", "After"]},
+                  labels={"avg_pm25": "Average PM2.5 (µg/m³)", "city": "", "period": ""})
+    st.plotly_chart(fig2, width="stretch")
+
+    wide = df2.pivot(index="city", columns="period", values="avg_pm25")
+    peak = df2[df2["period"] == "Diwali"].set_index("city")["peak_pm25"]
+    tbl = pd.DataFrame({
+        "before": wide.get("Before"),
+        "during Diwali": wide.get("Diwali"),
+        "after": wide.get("After"),
+        "rise during Diwali": (wide.get("Diwali") / wide.get("Before")).round(1).astype(str) + "x",
+        "highest hourly reading": peak,
+    }).reset_index()
+    st.dataframe(tbl, hide_index=True, width="stretch")
+    st.markdown("**What it means:** Diwali fireworks push PM2.5 far above normal for a few days. "
+                "The 'after' column shows whether the air recovered or stayed high, since winter "
+                "weather also traps pollution in November. This is why the forecast treats Diwali "
+                "as a special event.")
+    st.caption("Windows (Indian dates): before = 31 Oct-6 Nov, Diwali = 7-10 Nov, after = 11-17 Nov 2026. "
+               f"Based on {int(df2['readings'].sum()):,} hourly station readings.")
+    with st.expander("Show SQL"):
+        st.code(sql2, language="sql")
+except Exception as e:
+    st.error(f"Could not load this finding: {e}")
