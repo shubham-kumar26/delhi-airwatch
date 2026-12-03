@@ -299,6 +299,27 @@ if token:
         st.error("Something went wrong. Please try the link again in a few minutes.")
     st.stop()
 
+# ---- alert feedback link: ?feedback=<token>&v=yes|no ----
+fb_token = st.query_params.get("feedback")
+if fb_token:
+    fb_vote = st.query_params.get("v")
+    if fb_vote not in ("yes", "no"):
+        st.warning("This feedback link is not valid.")
+        st.stop()
+    try:
+        res = write([
+            ("select subscriber_id from subscribers where unsubscribe_token = %s and active", (fb_token,)),
+        ])
+        if res:
+            write([("insert into events (subscriber_id, event_type, detail) values (%s, 'alert_feedback', %s)",
+                    (res[0][0], f"useful={fb_vote}"))])
+            st.success("Thank you. Your answer helps us make the alerts more useful.")
+        else:
+            st.warning("This feedback link is not valid, or you have unsubscribed.")
+    except Exception:
+        st.error("Something went wrong. Please try the link again in a few minutes.")
+    st.stop()
+
 st.title("AirWatch India")
 st.caption("Near real-time air quality for 36 stations in 5 cities. Updated hourly. "
            "AQI shown is a PM-based AQI: CPCB method, 24-hour averages of PM2.5 and PM10, "
