@@ -143,9 +143,9 @@ try:
     })
     tbl4["weekday vs weekend"] = (tbl4["weekday PM2.5"] / tbl4["weekend PM2.5"]).round(2).astype(str) + "x"
     st.dataframe(tbl4.reset_index(), hide_index=True, width="stretch")
-    st.markdown("**What it means:** if weekdays are consistently higher, traffic and work activity are "
-                "adding to the baseline. That gives a practical rule: weekend mornings are usually the "
-                "better time for outdoor exercise in these cities.")
+    st.markdown("**What it means:** the weekday and weekend gap is small and mixed across cities. "
+                "Delhi-NCR is about the same on both days, and the other cities go up on some days and down on others. "
+                "So day of the week matters less here than the time of day.")
     st.caption("Last 60 days, Diwali excluded, Indian time. Weekends are Saturday and Sunday. "
                "Weather changes over 60 days can blur this effect, so read the gap as a trend, not a fixed number.")
     with st.expander("Show SQL"):
