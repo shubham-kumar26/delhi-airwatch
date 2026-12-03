@@ -125,3 +125,55 @@ try:
         st.code(sql3, language="sql")
 except Exception as e:
     st.error(f"Could not load this finding: {e}")
+
+# ---------------- Finding 4 ----------------
+st.header("4. Weekdays vs weekends")
+try:
+    sql4, df4 = run_sql_file("04_weekday_weekend.sql")
+    df4["avg_pm25"] = pd.to_numeric(df4["avg_pm25"])
+    fig4 = px.bar(df4, x="city", y="avg_pm25", color="day_type", barmode="group",
+                  category_orders={"day_type": ["Weekday", "Weekend"]},
+                  labels={"avg_pm25": "Average PM2.5 (µg/m³)", "city": "", "day_type": ""})
+    st.plotly_chart(fig4, width="stretch")
+
+    wide4 = df4.pivot(index="city", columns="day_type", values="avg_pm25")
+    tbl4 = pd.DataFrame({
+        "weekday PM2.5": wide4.get("Weekday"),
+        "weekend PM2.5": wide4.get("Weekend"),
+    })
+    tbl4["weekday vs weekend"] = (tbl4["weekday PM2.5"] / tbl4["weekend PM2.5"]).round(2).astype(str) + "x"
+    st.dataframe(tbl4.reset_index(), hide_index=True, width="stretch")
+    st.markdown("**What it means:** if weekdays are consistently higher, traffic and work activity are "
+                "adding to the baseline. That gives a practical rule: weekend mornings are usually the "
+                "better time for outdoor exercise in these cities.")
+    st.caption("Last 60 days, Diwali excluded, Indian time. Weekends are Saturday and Sunday. "
+               "Weather changes over 60 days can blur this effect, so read the gap as a trend, not a fixed number.")
+    with st.expander("Show SQL"):
+        st.code(sql4, language="sql")
+except Exception as e:
+    st.error(f"Could not load this finding: {e}")
+
+# ---------------- Finding 5 ----------------
+st.header("5. Why the AQI numbers differ between apps")
+try:
+    sql5, df5 = run_sql_file("05_scale_gap.sql")
+    for c in ("avg_hourly_pm25", "highest_hour_pm25", "pct_hours_above_250"):
+        df5[c] = pd.to_numeric(df5[c])
+    fig5 = px.bar(df5, x="city", y=["avg_hourly_pm25", "highest_hour_pm25"], barmode="group",
+                  labels={"value": "PM2.5 (µg/m³)", "city": "", "variable": ""})
+    st.plotly_chart(fig5, width="stretch")
+
+    tbl5 = df5.rename(columns={
+        "city": "city", "avg_hourly_pm25": "average hourly PM2.5",
+        "highest_hour_pm25": "highest single hour", "pct_hours_above_250": "% of hours above 250",
+    })[["city", "average hourly PM2.5", "highest single hour", "% of hours above 250"]]
+    st.dataframe(tbl5, hide_index=True, width="stretch")
+    st.markdown("**What it means:** the official AQI averages 24 hours and is capped at 500, so it moves "
+                "slowly. Apps that use the US scale react to the latest hour and are not capped, so their "
+                "number can jump higher. Both can be right; they answer different questions. This dashboard "
+                "shows the official view on the main page and the live hourly view on its own card.")
+    st.caption("Last 7 days, all stations. Compares the same hourly readings under the two approaches.")
+    with st.expander("Show SQL"):
+        st.code(sql5, language="sql")
+except Exception as e:
+    st.error(f"Could not load this finding: {e}")
