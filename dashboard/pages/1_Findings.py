@@ -94,3 +94,34 @@ try:
         st.code(sql2, language="sql")
 except Exception as e:
     st.error(f"Could not load this finding: {e}")
+
+# ---------------- Finding 3 ----------------
+st.header("3. Air quality varies a lot inside one city")
+try:
+    sql3, df3 = run_sql_file("03_station_spread.sql")
+    df3["avg_pm25"] = pd.to_numeric(df3["avg_pm25"])
+    df3["station_short"] = df3["station"].str.split(",").str[0]
+    fig3 = px.strip(df3, x="city", y="avg_pm25", hover_name="station",
+                    labels={"avg_pm25": "Average PM2.5 (µg/m³), last 14 days", "city": ""})
+    fig3.update_traces(marker=dict(size=12))
+    st.plotly_chart(fig3, width="stretch")
+
+    g = df3.groupby("city")
+    tbl3 = pd.DataFrame({
+        "stations": g.size(),
+        "dirtiest station": g.apply(lambda d: d.loc[d["avg_pm25"].idxmax(), "station_short"]),
+        "dirtiest PM2.5": g["avg_pm25"].max(),
+        "cleanest station": g.apply(lambda d: d.loc[d["avg_pm25"].idxmin(), "station_short"]),
+        "cleanest PM2.5": g["avg_pm25"].min(),
+    })
+    tbl3["dirtiest vs cleanest"] = (tbl3["dirtiest PM2.5"] / tbl3["cleanest PM2.5"]).round(1).astype(str) + "x"
+    st.dataframe(tbl3.reset_index(), hide_index=True, width="stretch")
+    st.markdown("**What it means:** one number for a whole city hides big differences between "
+                "neighbourhoods. Each dot is one monitoring station. For a runner, the nearest station "
+                "matters more than the city average, which is why the dashboard has a station explorer.")
+    st.caption(f"Last 14 days, stations with at least 100 hourly readings. "
+               f"Based on {int(df3['readings'].sum()):,} readings from {len(df3)} stations.")
+    with st.expander("Show SQL"):
+        st.code(sql3, language="sql")
+except Exception as e:
+    st.error(f"Could not load this finding: {e}")
